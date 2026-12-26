@@ -87,7 +87,7 @@ Pra gerar o zip pronto, rode `node release.js`. Ele sai na pasta `release`.
 
 ## Situação atual
 
-É experimental. Dá pra tentar qualquer `.gba`, mas alguns jogos não vão funcionar.
+Experimental.
 
 | Jogo | O que foi testado |
 |---|---|
