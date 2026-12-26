@@ -99,7 +99,7 @@ Known gaps:
 - No link cable, real-time clock, motion, light or rumble support.
 - Timing is approximate, so some games may misbehave.
 - EEPROM saves are untested. SRAM and Flash saves work in the games above.
-- Controllers have not been tested on real hardware. A DualShock 3 needs a third-party driver.
+- A DualShock 3 needs a third-party driver.
 
 ## Problems?
 
