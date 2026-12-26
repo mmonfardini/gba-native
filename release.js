@@ -10,7 +10,7 @@ const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.stat
  if(process.platform!=='win32'||process.arch!=='x64')throw new Error('run this with 64-bit Node.js on Windows');
  execFileSync(process.execPath,['build.js'],{stdio:'inherit'});
  fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(path.join(out,'games'),{recursive:true});
- const src=['launcher.c','runtime.c','ui.h','interp.h','cpu.h','recomp.js','build.js','app.rc','app.manifest','games.txt'];
+ const src=['launcher.c','runtime.c','ui.h','interp.h','cpu.h','recomp.js','build.js','app.rc','app.ico','app.manifest','games.txt'];
  for(const f of ['gba-native.exe','LICENSE',...src])copy(f,path.join(out,f));
  // compiler programs and settings
  for(const f of fs.readdirSync(path.join(T,'bin')))if(/^(clang(-\d+)?\.exe|ld\.lld\.exe|llvm-windres\.exe|libLLVM-\d+\.dll|libclang-cpp\.dll|libc\+\+\.dll|libunwind\.dll|mingw32-common\.cfg|x86_64-.*\.cfg)$/.test(f))tool('bin/'+f);
