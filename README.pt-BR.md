@@ -99,7 +99,7 @@ O que falta:
 - Cabo link, relógio, sensor de movimento, sensor de luz e vibração.
 - O tempo é aproximado, então alguns jogos podem se comportar de forma estranha.
 - Saves do tipo EEPROM não foram testados. Os de SRAM e Flash funcionam nos jogos acima.
-- Os controles ainda não foram testados com aparelhos reais. O DualShock 3 precisa de um driver de terceiros.
+- O DualShock 3 precisa de um driver de terceiros.
 
 ## Deu problema?
 
