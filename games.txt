@@ -1,0 +1,2 @@
+AREE Mega Man Battle Network (USA): opening, menus, saving and automated battles tested
+BPRE Pokemon FireRed (USA): intro, naming, bedroom and saving tested

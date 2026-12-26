@@ -1,0 +1,121 @@
+# GBA Native
+
+[Português](README.pt-BR.md)
+
+Turns Game Boy Advance games into Windows programs. Pick a `.gba` file, and it finds the game's code, translates it to C, compiles it and runs it.
+
+![Game list](docs/screenshot-games.png)
+
+**No games are included.** Use ROMs dumped from your own cartridges.
+
+## How to use
+
+You need 64-bit Windows 10 or 11 and about 1 GB of free space.
+
+### 1. Install
+
+1. Install [Node.js](https://nodejs.org).
+2. Download this project: **Code > Download ZIP**, then extract it.
+3. Download `llvm-mingw-<version>-ucrt-x86_64.zip` from the [llvm-mingw releases](https://github.com/mstorsjo/llvm-mingw/releases). Tested with version 20261215.
+4. Create a folder named `toolchain` inside the project and extract the zip there. It should look like this:
+
+```
+gba-native/
+  build.js
+  toolchain/
+    llvm-mingw-20261215-ucrt-x86_64/
+      bin/
+```
+
+5. Open a terminal in the project folder and run:
+
+```
+node build.js
+```
+
+This creates `gba-native.exe`.
+
+### 2. Play
+
+1. Open `gba-native.exe`. It creates a `games` folder.
+2. Put your `.gba` files there. Extract zipped ROMs first. You can also choose another folder in the options.
+3. Pick a game with the arrow keys and press Enter.
+
+The first start of each game took 25 to 50 seconds on the test PC. After that it opens right away. Saves go to the `saves` folder.
+
+### Controls
+
+You can change all of these in **Options > Controls**.
+
+| Game button | Keyboard | Xbox | PlayStation |
+|---|---|---|---|
+| Move | Arrow keys | D-pad or left stick | D-pad or left stick |
+| A / B | X / Z | A / B | Cross / Circle |
+| L / R | A / S | LB / RB | L1 / R1 |
+| Start / Select | Enter / Backspace | Start / Back | Options / Share |
+| Pause menu | Esc | Both sticks pressed | PS, or both sticks pressed |
+
+| Key | Action |
+|---|---|
+| Esc | Options, or the pause menu in a game |
+| F2 | Smoothing: original, light or full |
+| F3 | Show or hide the console around the game |
+| F11 | Full screen |
+| Tab (hold) | Fast-forward |
+
+![Options](docs/screenshot-options.png)
+
+## How it works
+
+![Diagram: the game's code is found, translated to C and compiled, then runs with a PC layer for video, sound, controls and saves](docs/how-it-works.svg)
+
+| File | Purpose |
+|---|---|
+| `launcher.c` | Game list |
+| `recomp.js` | Finds a game's code and translates it to C |
+| `runtime.c`, `cpu.h` | Video, sound, memory, timers, saves and BIOS functions |
+| `interp.h` | Fallback for code the translator missed |
+| `ui.h` | Console look, menus, controllers and smoothing |
+| `build.js` | Runs the translator and the compiler |
+
+To check the translation, the same input was run through the translated code and through the fallback alone. Every frame matched in both games tested.
+
+## Status
+
+Experimental. You can try any `.gba` file, but some games will not work.
+
+| Game | Tested |
+|---|---|
+| Mega Man Battle Network (USA) | Opening, menus, saving, automated battles |
+| Pokémon FireRed (USA) | Intro, naming, first room, saving |
+
+Known gaps:
+
+- No link cable, real-time clock, motion, light or rumble support.
+- Timing is approximate, so some games may misbehave.
+- EEPROM saves are untested. SRAM and Flash saves work in the games above.
+- Controllers have not been tested on real hardware. A DualShock 3 needs a third-party driver.
+
+## Problems?
+
+| What you see | What to do |
+|---|---|
+| "Compiler not found" | Check the `toolchain` folder layout above |
+| "Install Node.js first" | Install Node.js, then reopen the program |
+| "Failed. See build-log.txt" | The reason is at the end of `build-log.txt` |
+| "The game stopped. See log.txt" | Open an issue with the game's name, region and `log.txt` |
+| A game acts strangely after an update | Delete its folder in `cache`. Saves are kept |
+
+Never attach ROMs, saves or anything from `cache` to an issue.
+
+## Credits
+
+- [Silenthal/bn1](https://github.com/Silenthal/bn1), a disassembly that helped us understand the first game. None of its code is included.
+- Hyllian's xBR, the idea behind the smoothing filter. This is a separate implementation.
+- Made with Claude Code.
+
+## License
+
+The code is under the [MIT license](LICENSE). It does not cover any game.
+
+This is an unofficial fan project, not affiliated with or endorsed by Nintendo, Capcom or any game publisher. Do not share ROMs or the contents of `games`, `cache` or `saves`: they contain games or code derived from them.

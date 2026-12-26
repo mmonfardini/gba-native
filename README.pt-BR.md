@@ -1,0 +1,121 @@
+# GBA Native
+
+[English](README.md)
+
+Transforma jogos de Game Boy Advance em programas de Windows. Você escolhe um arquivo `.gba`, e ele acha o código do jogo, traduz pra C, compila e roda.
+
+![Lista de jogos](docs/screenshot-games.png)
+
+**Nenhum jogo vem junto.** Use ROMs extraídas dos seus próprios cartuchos.
+
+## Como usar
+
+Você precisa do Windows 10 ou 11 de 64 bits e de cerca de 1 GB livre. O programa em si está em inglês.
+
+### 1. Instalar
+
+1. Instale o [Node.js](https://nodejs.org).
+2. Baixe este projeto em **Code > Download ZIP** e extraia.
+3. Baixe o `llvm-mingw-<versão>-ucrt-x86_64.zip` nas [releases do llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases). Testado com a versão 20261215.
+4. Crie uma pasta chamada `toolchain` dentro do projeto e extraia o zip nela. Tem que ficar assim:
+
+```
+gba-native/
+  build.js
+  toolchain/
+    llvm-mingw-20261215-ucrt-x86_64/
+      bin/
+```
+
+5. Abra um terminal na pasta do projeto e rode:
+
+```
+node build.js
+```
+
+Isso cria o `gba-native.exe`.
+
+### 2. Jogar
+
+1. Abra o `gba-native.exe`. Ele cria uma pasta `games`.
+2. Coloque seus arquivos `.gba` nela. Se a ROM estiver zipada, extraia antes. Também dá pra escolher outra pasta nas opções.
+3. Escolha o jogo com as setas e aperte Enter.
+
+A primeira vez de cada jogo levou de 25 a 50 segundos no PC de teste. Depois disso ele abre na hora. Os saves ficam na pasta `saves`.
+
+### Controles
+
+Dá pra mudar todos em **Options > Controls**.
+
+| Botão do jogo | Teclado | Xbox | PlayStation |
+|---|---|---|---|
+| Andar | Setas | Direcional ou analógico esquerdo | Direcional ou analógico esquerdo |
+| A / B | X / Z | A / B | Xis / Bola |
+| L / R | A / S | LB / RB | L1 / R1 |
+| Start / Select | Enter / Backspace | Start / Back | Options / Share |
+| Menu de pausa | Esc | Apertar os dois analógicos | PS, ou apertar os dois analógicos |
+
+| Tecla | O que faz |
+|---|---|
+| Esc | Opções, ou menu de pausa durante o jogo |
+| F2 | Suavização: original, leve ou completa |
+| F3 | Mostra ou esconde o console em volta do jogo |
+| F11 | Tela cheia |
+| Tab (segurar) | Acelera o jogo |
+
+![Opções](docs/screenshot-options.png)
+
+## Como funciona
+
+![Diagrama: o código do jogo é encontrado, traduzido pra C e compilado, e depois roda com uma camada de PC pra vídeo, som, controles e saves](docs/como-funciona.svg)
+
+| Arquivo | Pra que serve |
+|---|---|
+| `launcher.c` | Lista de jogos |
+| `recomp.js` | Acha o código do jogo e traduz pra C |
+| `runtime.c`, `cpu.h` | Vídeo, som, memória, timers, saves e funções da BIOS |
+| `interp.h` | Reserva pro código que o tradutor não achou |
+| `ui.h` | Visual do console, menus, controles e suavização |
+| `build.js` | Roda o tradutor e o compilador |
+
+Pra conferir a tradução, os mesmos comandos rodaram no código traduzido e só na reserva. Todos os quadros bateram nos dois jogos testados.
+
+## Situação atual
+
+É experimental. Dá pra tentar qualquer `.gba`, mas alguns jogos não vão funcionar.
+
+| Jogo | O que foi testado |
+|---|---|
+| Mega Man Battle Network (USA) | Começo, menus, save, batalhas automáticas |
+| Pokémon FireRed (USA) | Introdução, escolha de nome, primeiro quarto, save |
+
+O que falta:
+
+- Cabo link, relógio, sensor de movimento, sensor de luz e vibração.
+- O tempo é aproximado, então alguns jogos podem se comportar de forma estranha.
+- Saves do tipo EEPROM não foram testados. Os de SRAM e Flash funcionam nos jogos acima.
+- Os controles ainda não foram testados com aparelhos reais. O DualShock 3 precisa de um driver de terceiros.
+
+## Deu problema?
+
+| O que aparece | O que fazer |
+|---|---|
+| "Compiler not found" | Confira se a pasta `toolchain` está como no exemplo acima |
+| "Install Node.js first" | Instale o Node.js e abra o programa de novo |
+| "Failed. See build-log.txt" | O motivo está no fim do `build-log.txt` |
+| "The game stopped. See log.txt" | Abra uma issue com o nome do jogo, a região e o `log.txt` |
+| O jogo ficou estranho depois de atualizar | Apague a pasta dele em `cache`. Os saves continuam lá |
+
+Nunca anexe ROMs, saves ou qualquer coisa da pasta `cache` em uma issue.
+
+## Créditos
+
+- [Silenthal/bn1](https://github.com/Silenthal/bn1), um disassembly que ajudou a entender o primeiro jogo. Nenhum código dele está aqui.
+- O xBR, do Hyllian, que inspirou o filtro de suavização. Esta é uma implementação separada.
+- Feito com o Claude Code.
+
+## Licença
+
+O código usa a [licença MIT](LICENSE), que não cobre nenhum jogo.
+
+Este é um projeto de fã, sem ligação com a Nintendo, a Capcom ou qualquer outra empresa de jogos. Não compartilhe ROMs nem o conteúdo de `games`, `cache` ou `saves`: ali tem jogos ou código derivado deles.

@@ -1,0 +1,18 @@
+# Ignore everything, then allow only our own files.
+# This keeps ROMs, translated game code, builds and saves out of git.
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/README.pt-BR.md
+!/docs/
+!/launcher.c
+!/runtime.c
+!/ui.h
+!/interp.h
+!/cpu.h
+!/recomp.js
+!/build.js
+!/app.rc
+!/app.manifest
+!/games.txt
