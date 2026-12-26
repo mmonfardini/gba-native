@@ -87,7 +87,7 @@ To pack the ready-to-run zip, run `node release.js`. It ends up in `release`.
 
 ## Status
 
-Experimental. You can try any `.gba` file, but some games will not work.
+Experimental. 
 
 | Game | Tested |
 |---|---|
