@@ -10,38 +10,15 @@ Turns Game Boy Advance games into Windows programs. Pick a `.gba` file, and it f
 
 ## How to use
 
-You need 64-bit Windows 10 or 11 and about 1 GB of free space.
+You need 64-bit Windows 10 or 11 and about 500 MB of free space. There is nothing to install.
 
-### 1. Install
-
-1. Install [Node.js](https://nodejs.org).
-2. Download this project: **Code > Download ZIP**, then extract it.
-3. Download `llvm-mingw-<version>-ucrt-x86_64.zip` from the [llvm-mingw releases](https://github.com/mstorsjo/llvm-mingw/releases). Tested with version 20261215.
-4. Create a folder named `toolchain` inside the project and extract the zip there. It should look like this:
-
-```
-gba-native/
-  build.js
-  toolchain/
-    llvm-mingw-20261215-ucrt-x86_64/
-      bin/
-```
-
-5. Open a terminal in the project folder and run:
-
-```
-node build.js
-```
-
-This creates `gba-native.exe`.
-
-### 2. Play
-
-1. Open `gba-native.exe`. It creates a `games` folder.
-2. Put your `.gba` files there. Extract zipped ROMs first. You can also choose another folder in the options.
-3. Pick a game with the arrow keys and press Enter.
+1. [Download the zip](https://github.com/mmonfardini/gba-native/releases/latest/download/gba-native-windows-x64.zip) and extract all of it to a normal folder.
+2. Put your `.gba` files in the `games` folder. Extract zipped ROMs first.
+3. Open `gba-native.exe`, pick a game with the arrow keys and press Enter.
 
 The first start of each game took 25 to 50 seconds on the test PC. After that it opens right away. Saves go to the `saves` folder.
+
+Windows may warn about an unknown publisher, because the app is not signed. Only continue if you downloaded it from this page. You can also build it yourself, as shown below.
 
 ### Controls
 
@@ -77,8 +54,36 @@ You can change all of these in **Options > Controls**.
 | `interp.h` | Fallback for code the translator missed |
 | `ui.h` | Console look, menus, controllers and smoothing |
 | `build.js` | Runs the translator and the compiler |
+| `release.js` | Packs the ready-to-run zip |
 
 To check the translation, the same input was run through the translated code and through the fallback alone. Every frame matched in both games tested.
+
+## Build from source
+
+This needs about 1 GB of free space.
+
+1. Install [Node.js](https://nodejs.org).
+2. Download this project: **Code > Download ZIP**, then extract it.
+3. Download `llvm-mingw-<version>-ucrt-x86_64.zip` from the [llvm-mingw releases](https://github.com/mstorsjo/llvm-mingw/releases). Tested with version 20261215.
+4. Create a folder named `toolchain` inside the project and extract the zip there. It should look like this:
+
+```
+gba-native/
+  build.js
+  toolchain/
+    llvm-mingw-20261215-ucrt-x86_64/
+      bin/
+```
+
+5. Open a terminal in the project folder and run:
+
+```
+node build.js
+```
+
+This creates `gba-native.exe`.
+
+To pack the ready-to-run zip, run `node release.js`. It ends up in `release`.
 
 ## Status
 
@@ -100,8 +105,7 @@ Known gaps:
 
 | What you see | What to do |
 |---|---|
-| "Compiler not found" | Check the `toolchain` folder layout above |
-| "Install Node.js first" | Install Node.js, then reopen the program |
+| "Compiler not found" or "Install Node.js first" | Extract the whole zip again. If you built it yourself, check the build steps |
 | "Failed. See build-log.txt" | The reason is at the end of `build-log.txt` |
 | "The game stopped. See log.txt" | Open an issue with the game's name, region and `log.txt` |
 | A game acts strangely after an update | Delete its folder in `cache`. Saves are kept |

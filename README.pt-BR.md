@@ -10,38 +10,15 @@ Transforma jogos de Game Boy Advance em programas de Windows. Você escolhe um a
 
 ## Como usar
 
-Você precisa do Windows 10 ou 11 de 64 bits e de cerca de 1 GB livre. O programa em si está em inglês.
+Você precisa do Windows 10 ou 11 de 64 bits e de uns 500 MB livres. Não precisa instalar nada. O programa em si está em inglês.
 
-### 1. Instalar
-
-1. Instale o [Node.js](https://nodejs.org).
-2. Baixe este projeto em **Code > Download ZIP** e extraia.
-3. Baixe o `llvm-mingw-<versão>-ucrt-x86_64.zip` nas [releases do llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases). Testado com a versão 20261215.
-4. Crie uma pasta chamada `toolchain` dentro do projeto e extraia o zip nela. Tem que ficar assim:
-
-```
-gba-native/
-  build.js
-  toolchain/
-    llvm-mingw-20261215-ucrt-x86_64/
-      bin/
-```
-
-5. Abra um terminal na pasta do projeto e rode:
-
-```
-node build.js
-```
-
-Isso cria o `gba-native.exe`.
-
-### 2. Jogar
-
-1. Abra o `gba-native.exe`. Ele cria uma pasta `games`.
-2. Coloque seus arquivos `.gba` nela. Se a ROM estiver zipada, extraia antes. Também dá pra escolher outra pasta nas opções.
-3. Escolha o jogo com as setas e aperte Enter.
+1. [Baixe o zip](https://github.com/mmonfardini/gba-native/releases/latest/download/gba-native-windows-x64.zip) e extraia tudo pra uma pasta normal.
+2. Coloque seus arquivos `.gba` na pasta `games`. Se a ROM estiver zipada, extraia antes.
+3. Abra o `gba-native.exe`, escolha o jogo com as setas e aperte Enter.
 
 A primeira vez de cada jogo levou de 25 a 50 segundos no PC de teste. Depois disso ele abre na hora. Os saves ficam na pasta `saves`.
+
+O Windows pode avisar que o fornecedor é desconhecido, porque o programa não é assinado. Só continue se você baixou desta página. Também dá pra compilar você mesmo, como mostrado mais abaixo.
 
 ### Controles
 
@@ -77,8 +54,36 @@ Dá pra mudar todos em **Options > Controls**.
 | `interp.h` | Reserva pro código que o tradutor não achou |
 | `ui.h` | Visual do console, menus, controles e suavização |
 | `build.js` | Roda o tradutor e o compilador |
+| `release.js` | Gera o zip pronto pra usar |
 
 Pra conferir a tradução, os mesmos comandos rodaram no código traduzido e só na reserva. Todos os quadros bateram nos dois jogos testados.
+
+## Compilar você mesmo
+
+Precisa de cerca de 1 GB livre.
+
+1. Instale o [Node.js](https://nodejs.org).
+2. Baixe este projeto em **Code > Download ZIP** e extraia.
+3. Baixe o `llvm-mingw-<versão>-ucrt-x86_64.zip` nas [releases do llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases). Testado com a versão 20261215.
+4. Crie uma pasta chamada `toolchain` dentro do projeto e extraia o zip nela. Tem que ficar assim:
+
+```
+gba-native/
+  build.js
+  toolchain/
+    llvm-mingw-20261215-ucrt-x86_64/
+      bin/
+```
+
+5. Abra um terminal na pasta do projeto e rode:
+
+```
+node build.js
+```
+
+Isso cria o `gba-native.exe`.
+
+Pra gerar o zip pronto, rode `node release.js`. Ele sai na pasta `release`.
 
 ## Situação atual
 
@@ -100,8 +105,7 @@ O que falta:
 
 | O que aparece | O que fazer |
 |---|---|
-| "Compiler not found" | Confira se a pasta `toolchain` está como no exemplo acima |
-| "Install Node.js first" | Instale o Node.js e abra o programa de novo |
+| "Compiler not found" ou "Install Node.js first" | Extraia o zip inteiro de novo. Se você compilou, confira os passos |
 | "Failed. See build-log.txt" | O motivo está no fim do `build-log.txt` |
 | "The game stopped. See log.txt" | Abra uma issue com o nome do jogo, a região e o `log.txt` |
 | O jogo ficou estranho depois de atualizar | Apague a pasta dele em `cache`. Os saves continuam lá |

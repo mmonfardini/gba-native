@@ -13,6 +13,7 @@
 !/cpu.h
 !/recomp.js
 !/build.js
+!/release.js
 !/app.rc
 !/app.manifest
 !/games.txt
