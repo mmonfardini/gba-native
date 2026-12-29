@@ -143,7 +143,6 @@ Nunca anexe ROMs, saves ou qualquer coisa da pasta `cache` em uma issue.
 - O xBR, do Hyllian, que inspirou o filtro de suavização. Esta é uma implementação separada.
 - [Bergamot Translator](https://github.com/browsermt/bergamot-translator) e o modelo inglês-português da [Mozilla](https://github.com/mozilla/translations), usados na tradução do texto dos jogos.
 - [FrequencyWords](https://github.com/hermitdave/FrequencyWords), do Hermit Dave, a lista de palavras em inglês.
-- Feito com o Claude Code.
 
 ## Licença
 
