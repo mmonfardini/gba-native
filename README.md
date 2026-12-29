@@ -143,7 +143,6 @@ Never attach ROMs, saves or anything from `cache` to an issue.
 - Hyllian's xBR, the idea behind the smoothing filter. This is a separate implementation.
 - [Bergamot Translator](https://github.com/browsermt/bergamot-translator) and the English-Portuguese model from [Mozilla](https://github.com/mozilla/translations), used for the game text translation.
 - [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave, the English word list.
-- Made with Claude Code.
 
 ## License
 
