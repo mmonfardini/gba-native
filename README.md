@@ -6,8 +6,6 @@ Turns Game Boy Advance games into Windows programs. Pick a `.gba` file, and it f
 
 ![Mega Man Battle Network and Pokémon FireRed running in GBA Native](docs/games.gif)
 
-![Game list](docs/screenshot-games.png)
-
 **No games are included.** Use ROMs dumped from your own cartridges.
 
 ## How to use
