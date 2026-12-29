@@ -48,7 +48,8 @@ static void seq(void){seqn=(seqn+1)&7;static const int cr[4]={0x65,0x6d,0x75,0x7
  if(!(seqn&1))for(int c=0;c<4;c++)if(io[cr[c]]&0x40&&ch[c].on&&--ch[c].len<=0){ch[c].on=0;ch[c].len=0;}
  if((seqn&3)==2&&ch[0].on&&(io[0x60]&0x70)&&--ch[0].sw<=0){ch[0].sw=io[0x60]>>4&7;int d=ch[0].swf>>(io[0x60]&7);int f=ch[0].swf+(io[0x60]&8?-d:d);if(f>2047)ch[0].on=0;else if(io[0x60]&7&&f>=0){ch[0].swf=f;IO16(0x64)=(IO16(0x64)&~0x7ff)|f;}}
  if(seqn==7)for(int c=0;c<4;c++)if(c!=2){u8 e=io[ev[c]];if((e&7)&&--ch[c].envt<=0){ch[c].envt=e&7;if(e&8){if(ch[c].vol<15)ch[c].vol++;}else if(ch[c].vol>0)ch[c].vol--;}}}
-static void sample(void){int o[4]={0};static const u8 duty[4]={0x01,0x81,0x87,0x7e};
+static int scouting,nodraw;
+static void sample(void){if(scouting)return;int o[4]={0};static const u8 duty[4]={0x01,0x81,0x87,0x7e};
  for(int c=0;c<2;c++)if(ch[c].on){int f=IO16(c?0x6c:0x64)&0x7ff,p=(2048-f)*16;ch[c].tim+=512;while(ch[c].tim>=p){ch[c].tim-=p;ch[c].pos=(ch[c].pos+1)&7;}o[c]=(duty[io[c?0x68:0x62]>>6]>>ch[c].pos&1)?ch[c].vol:-ch[c].vol;}
  if(ch[2].on){int p=(2048-(IO16(0x74)&0x7ff))*8,dim=io[0x70]>>5&1,b=io[0x70]>>6&1;ch[2].tim+=512;while(ch[2].tim>=p){ch[2].tim-=p;ch[2].pos=(ch[2].pos+1)&(dim?63:31);}int q=ch[2].pos;u8 v=wave[b^(q>>5&1)][(q&31)>>1];int s=(q&1?v&15:v>>4)*2-15;int vc=io[0x73]>>5;o[2]=vc&4?s*3/4:(vc&3)==0?0:s>>((vc&3)-1);}
  if(ch[3].on){u8 n=io[0x7c];int p=((n&7)?64*(n&7):32)<<(n>>4);ch[3].tim+=512;while(ch[3].tim>=p){ch[3].tim-=p;int x=(ch[3].lfsr^(ch[3].lfsr>>1))&1;ch[3].lfsr=(ch[3].lfsr>>1)|(x<<14);if(n&8)ch[3].lfsr=(ch[3].lfsr&~0x40)|(x<<6);}o[3]=ch[3].lfsr&1?-ch[3].vol:ch[3].vol;}
@@ -145,6 +146,7 @@ static void txtbg(int b,int y,u16*o){u16 c=IO16(8+b*2);int w=c>>14&1?512:256,h=c
 static void affbg(int b,u16*o){u16 c=IO16(8+b*2);int i=b-2,sz=128<<(c>>14),wr=c>>13&1;s16 pa=IO16(0x20+i*16),pc=IO16(0x24+i*16);u32 cb=(c>>2&3)*0x4000,mb=(c>>8&31)*0x800;s32 X=refx[i],Y=refy[i];for(int x=0;x<240;x++,X+=pa,Y+=pc){int px=X>>8,py=Y>>8;if(wr){px&=sz-1;py&=sz-1;}else if(px<0||py<0||px>=sz||py>=sz)continue;u32 t=vram[(mb+(py>>3)*(sz>>3)+(px>>3))&0xffff];u8 p=vram[(cb+t*64+(py&7)*8+(px&7))&0xffff];if(p)o[x]=*(u16*)(pal+p*2)&0x7fff;}}
 static void bmp(int md,int y,u16*o){u32 pg=io[0]&0x10?0xa000:0;s16 pa=IO16(0x20),pc=IO16(0x24);s32 X=refx[0],Y=refy[0];int W=md==5?160:240,H=md==5?128:160;(void)y;for(int x=0;x<240;x++,X+=pa,Y+=pc){int px=X>>8,py=Y>>8;if(px<0||py<0||px>=W||py>=H)continue;if(md==4){u8 p=vram[pg+py*240+px];if(p)o[x]=*(u16*)(pal+p*2)&0x7fff;}else o[x]=*(u16*)(vram+(md==5?pg:0)+(py*W+px)*2)&0x7fff;}}
 static void line(int y){static u16 L[5][240];static u8 op[240],os[240],ow[240];u16 dc=IO16(0);int md=dc&7;u32*out=fb+y*240;
+ if(nodraw)goto done;
  if(dc&0x80){for(int x=0;x<240;x++)out[x]=0xffffff;goto done;}
  memset(L,0xff,sizeof L);memset(op,4,sizeof op);memset(os,0,sizeof os);memset(ow,0,sizeof ow);
  for(int b=0;b<4;b++)if(dc>>(8+b)&1){if(md==0||(md==1&&b<2))txtbg(b,y,L[b]);else if((md==1&&b==2)||(md==2&&b>=2))affbg(b,L[b]);else if(md>2&&md<6&&b==2)bmp(md,y,L[b]);}
@@ -165,15 +167,43 @@ static void line(int y){static u16 L[5][240];static u8 op[240],os[240],ow[240];u
 int lagf;static void doframe(void){for(int y=0;y<228;y++){io[6]=y;u16 st=IO16(4)&~7;if(y>=160&&y<227)st|=1;if(y==(st>>8)){st|=4;if(st&0x20)irq(2);}IO16(4)=st;
  if(y==160){extern int lagf;if(PC<0x08000318||PC>0x08000340)lagf++;if(st&8)irq(0);dma_ev(1);for(int i=0;i<2;i++){refx[i]=(s32)(IO32(0x28+i*16)<<4)>>4;refy[i]=(s32)(IO32(0x2c+i*16)<<4)>>4;}}
  run(1006);advance(1006);if(y<160){line(y);}IO16(4)|=2;if(IO16(4)&0x10)irq(1);if(y<160)dma_ev(2);run(226);advance(226);}frame++;}
+/* ---- the whole machine as one block, for the scout (see translate.h) ---- */
+#define PARTS X(R)X(PC)X(fN)X(fZ)X(fC)X(fV)X(Tbit)X(cyc)X(ewram)X(iwram)X(pal)X(vram)X(oam)X(sram)X(io)X(mode)X(Ibit)X(bank)X(halted)X(fstate)X(fid)X(farm)X(fbank)X(eadr)X(fifo)X(fr)X(fcnt)X(fcur)X(ch)X(seqt)X(seqn)X(outt)X(wave)X(tcnt)X(tpre)X(dsrc)X(ddst)X(refx)X(refy)
+#define X(v) +sizeof v
+enum{STATESZ=0 PARTS};
+#undef X
+static void state_get(u8*p){
+#define X(v) memcpy(p,&v,sizeof v);p+=sizeof v;
+PARTS
+#undef X
+}
+static void state_put(const u8*p){
+#define X(v) memcpy(&v,p,sizeof v);p+=sizeof v;
+PARTS
+#undef X
+}
+/* the running game leaves a copy of itself here a few times per second */
+typedef struct{volatile LONG seq;u32 frame;u8 d[STATESZ];}SHARE;static SHARE*shm;
+static void share(void){static int t;if(!ui_lang||tron<1)return;if(!shm){char n[80];sprintf(n,"Local\\gba-native-%lu",GetCurrentProcessId());HANDLE h=CreateFileMappingA(INVALID_HANDLE_VALUE,0,PAGE_READWRITE,0,sizeof(SHARE),n);shm=h?MapViewOfFile(h,FILE_MAP_ALL_ACCESS,0,0,sizeof(SHARE)):0;if(!shm)return;}
+ if(++t%6)return;InterlockedIncrement(&shm->seq);state_get(shm->d);shm->frame=frame;InterlockedIncrement(&shm->seq);}
+/* The scout: a second, hidden copy of the game that plays ahead to find the next texts. It never writes saves or any other file.
+   Orders on stdin, 8 bytes each: letter, slot, keys (2 bytes), frames (4 bytes). L loads the running game, S and G keep and
+   bring back a copy, R plays. Each order is answered with the frame number; R adds the picture. */
+static int scout(const char*name){HANDLE in=GetStdHandle(STD_INPUT_HANDLE),out=GetStdHandle(STD_OUTPUT_HANDLE),h=0;static u8 slot[4][STATESZ],tmp[STATESZ];struct{u8 op,slot;u16 k;u32 n;}c;DWORD n;SHARE*m=0;
+ for(;;){DWORD k=0;while(k<8){if(!ReadFile(in,(u8*)&c+k,8-k,&n,0)||!n)ExitProcess(0);k+=n;}u32 r=frame;
+  if(c.op=='L'){while(!m){h=OpenFileMappingA(FILE_MAP_READ,0,name);if(h)m=MapViewOfFile(h,FILE_MAP_READ,0,0,sizeof(SHARE));if(!m)Sleep(50);}for(;;){LONG a=m->seq;if(a>1&&!(a&1)){r=m->frame;memcpy(tmp,m->d,STATESZ);MemoryBarrier();if(m->seq==a)break;}Sleep(1);}state_put(tmp);frame=r;an=0;}
+  else if(c.op=='S')state_get(slot[c.slot&3]);else if(c.op=='G')state_put(slot[c.slot&3]);
+  else if(c.op=='R'){keys=~c.k&0x3ff;for(u32 i=0;i<c.n;i++){nodraw=i+1<c.n;doframe();}r=frame;}
+  if(!WriteFile(out,&r,4,&n,0)||(c.op=='R'&&!WriteFile(out,fb,sizeof fb,&n,0)))ExitProcess(0);}}
 /* ---- PC side ---- */
 static HWAVEOUT wo;static WAVEHDR wh[8];static s16 wb[8][ABUF*2];static int wi;static FILE*wavf;
 static void audio_push(void){if(wavf)fwrite(abuf,4,ABUF,wavf);if(!wo)return;WAVEHDR*h=&wh[wi];int t=0;while(!(h->dwFlags&WHDR_DONE)&&(h->dwFlags&WHDR_PREPARED)&&t++<200)Sleep(1);if(h->dwFlags&WHDR_PREPARED)waveOutUnprepareHeader(wo,h,sizeof*h);memcpy(wb[wi],abuf,sizeof abuf);memset(h,0,sizeof*h);h->lpData=(char*)wb[wi];h->dwBufferLength=sizeof abuf;waveOutPrepareHeader(wo,h,sizeof*h);waveOutWrite(wo,h,sizeof*h);wi=(wi+1)&3;}
 static void savesram(const char*p){FILE*f=fopen(p,"wb");if(f){fwrite(sram,1,svsz,f);fclose(f);}}
 static u32 crc(const u8*p,int n,u32 c){c=~c;while(n--){c^=*p++;for(int k=0;k<8;k++)c=c>>1^(c&1?0xedb88320:0);}return ~c;}
-static void png(const char*fn){FILE*f=fopen(fn,"wb");if(!f)return;static u8 b[8+2+(240*3+6)*160*1+64];u8*p=b;
+static const u32*pngsrc=fb;static void png(const char*fn){FILE*f=fopen(fn,"wb");if(!f)return;static u8 b[8+2+(240*3+6)*160*1+64];u8*p=b;
 #define BE(q,v) ((q)[0]=(v)>>24,(q)[1]=(v)>>16,(q)[2]=(v)>>8,(q)[3]=(v))
  fwrite("\x89PNG\r\n\x1a\n",1,8,f);u8 h[25]={0,0,0,13,'I','H','D','R',0,0,0,240,0,0,0,160,8,2,0,0,0};u32 c=crc(h+4,17,0);BE(h+21,c);fwrite(h,1,25,f);
- u32 s1=1,s2=0;u8*q=p+8;memcpy(p+4,"IDAT",4);*q++=0x78;*q++=1;for(int y=0;y<160;y++){int n=721;*q++=y==159;*q++=n&255;*q++=n>>8;*q++=~n&255;*q++=(~n>>8)&255;u8*z=q;*q++=0;for(int x=0;x<240;x++){u32 v=fb[y*240+x];*q++=v>>16;*q++=v>>8;*q++=v;}for(;z<q;z++){s1=(s1+*z)%65521;s2=(s2+s1)%65521;}}BE(q,s2<<16|s1);q+=4;int n=q-p-8;BE(p,n);c=crc(p+4,n+4,0);BE(q,c);q+=4;fwrite(p,1,q-p,f);fwrite("\0\0\0\0IEND\xae\x42\x60\x82",1,12,f);fclose(f);}
+ u32 s1=1,s2=0;u8*q=p+8;memcpy(p+4,"IDAT",4);*q++=0x78;*q++=1;for(int y=0;y<160;y++){int n=721;*q++=y==159;*q++=n&255;*q++=n>>8;*q++=~n&255;*q++=(~n>>8)&255;u8*z=q;*q++=0;for(int x=0;x<240;x++){u32 v=pngsrc[y*240+x];*q++=v>>16;*q++=v>>8;*q++=v;}for(;z<q;z++){s1=(s1+*z)%65521;s2=(s2+s1)%65521;}}BE(q,s2<<16|s1);q+=4;int n=q-p-8;BE(p,n);c=crc(p+4,n+4,0);BE(q,c);q+=4;fwrite(p,1,q-p,f);fwrite("\0\0\0\0IEND\xae\x42\x60\x82",1,12,f);fclose(f);}
 static void bmp4(const char*fn){FILE*f=fopen(fn,"wb");if(!f)return;BITMAPFILEHEADER h={0x4d42,54+sizeof big,0,0,54};BITMAPINFOHEADER b={40,960,-640,1,32};fwrite(&h,1,14,f);fwrite(&b,1,40,f);fwrite(big,1,sizeof big,f);fclose(f);}
 static char gname[300]="GBA game";static int paused;
 static LRESULT CALLBACK wp(HWND h,UINT m,WPARAM w,LPARAM l){LRESULT r;if(ui_msg(h,m,w,l,&r))return r;if(m==WM_KEYDOWN){if(paused||w==VK_ESCAPE)keypush(w);return 0;}if(m==WM_SYSKEYDOWN&&paused&&w!=VK_F4){keypush(w);return 0;}return DefWindowProc(h,m,w,l);}
@@ -186,22 +216,23 @@ static int fightat=-1,fightbg;static u32 fighte;static int god,dumpat=-1;static 
 static void fight(void){u32 r[7]={fighte};callfn(0x080098cc,r);u32 q[7]={fightbg,0,0,1,1,0,0};callfn(0x08004610,q);}
 /* script: "frame:keys[:hold],..." keys from abselrudRL (e=start,s=select); shots: "f1,f2" */
 static char learnf[1200];static const char*svname;
-static void finish(void){if(sram_dirty)savesram(svname);if(nlrn&&!pure){FILE*f=fopen(learnf,"a");if(f){for(int i=0;i<nlrn;i++)fprintf(f,"%c %x\n",lrn[i]&1?'T':'A',lrn[i]&~1u);fclose(f);}nlrn=0;/* enough missed code to be worth another translation pass */
+static void finish(void){if(scouting)return;if(sram_dirty)savesram(svname);if(nlrn&&!pure){FILE*f=fopen(learnf,"a");if(f){for(int i=0;i<nlrn;i++)fprintf(f,"%c %x\n",lrn[i]&1?'T':'A',lrn[i]&~1u);fclose(f);}nlrn=0;/* enough missed code to be worth another translation pass */
  if(!headless&&frame&&slow*100.0/(frame*280896.0)>0.5){char s[1200];snprintf(s,sizeof s,"%s",learnf);strcpy(strrchr(s,'\\'),"\\stale");if((f=fopen(s,"w")))fclose(f);}}}
 int main(int ac,char**av){char dir[1024],path[1200]="rom.gba";GetModuleFileNameA(0,dir,sizeof dir);*strrchr(dir,'\\')=0;snprintf(learnf,sizeof learnf,"%s\\learned.txt",dir);u32 hash0=0;int hashes=0;
- for(int i=1;i<ac;i++)if(!strcmp(av[i],"--home")&&i+1<ac)snprintf(dir,sizeof dir,"%s",av[i+1]);SetCurrentDirectoryA(dir);settings_load();const char*lgn=0;const char*scr="",*sh="",*od="shots",*sv="mmbn1.sav";int nf=0,allf=0,full=0;double fms=0;int fnc=0;
- for(int i=1;i<ac;i++){if(!strcmp(av[i],"--frames"))nf=atoi(av[++i]),headless=1;else if(!strcmp(av[i],"--rom"))snprintf(path,sizeof path,"%s",av[++i]);else if(!strcmp(av[i],"--list"))inlist=1;else if(!strcmp(av[i],"--full"))full=1;else if(!strcmp(av[i],"--interp"))pure=1;else if(!strcmp(av[i],"--hashes"))hashes=1;else if(!strcmp(av[i],"--keys"))scr=av[++i];else if(!strcmp(av[i],"--shots"))sh=av[++i];else if(!strcmp(av[i],"--out"))od=av[++i];else if(!strcmp(av[i],"--save"))sv=av[++i];else if(!strcmp(av[i],"--fight")){fightat=atoi(av[++i]);fighte=strtoul(av[++i],0,16);fightbg=atoi(av[++i]);}else if(!strcmp(av[i],"--dump"))dumpat=atoi(av[++i]);else if(!strcmp(av[i],"--filters"))allf=1;else if(!strcmp(av[i],"--god"))god=1;else if(!strcmp(av[i],"--log"))lgn=av[++i];else if(!strcmp(av[i],"--wav"))wavf=fopen(av[++i],"wb");}
+ for(int i=1;i<ac;i++)if(!strcmp(av[i],"--home")&&i+1<ac)snprintf(dir,sizeof dir,"%s",av[i+1]);SetCurrentDirectoryA(dir);settings_load();const char*lgn=0;const char*scr="",*sh="",*od="shots",*sv="mmbn1.sav";int nf=0,allf=0,full=0,live=0;const char*scoutmap=0;char dataf[1024];snprintf(dataf,sizeof dataf,"%s",learnf);*strrchr(dataf,'\\')=0;double fms=0;int fnc=0;
+ for(int i=1;i<ac;i++){if(!strcmp(av[i],"--frames"))nf=atoi(av[++i]),headless=1;else if(!strcmp(av[i],"--rom"))snprintf(path,sizeof path,"%s",av[++i]);else if(!strcmp(av[i],"--list"))inlist=1;else if(!strcmp(av[i],"--full"))full=1;else if(!strcmp(av[i],"--live"))live=1;else if(!strcmp(av[i],"--scout"))scoutmap=av[++i],scouting=headless=1;else if(!strcmp(av[i],"--interp"))pure=1;else if(!strcmp(av[i],"--hashes"))hashes=1;else if(!strcmp(av[i],"--keys"))scr=av[++i];else if(!strcmp(av[i],"--shots"))sh=av[++i];else if(!strcmp(av[i],"--out"))od=av[++i];else if(!strcmp(av[i],"--save"))sv=av[++i];else if(!strcmp(av[i],"--fight")){fightat=atoi(av[++i]);fighte=strtoul(av[++i],0,16);fightbg=atoi(av[++i]);}else if(!strcmp(av[i],"--dump"))dumpat=atoi(av[++i]);else if(!strcmp(av[i],"--filters"))allf=1;else if(!strcmp(av[i],"--god"))god=1;else if(!strcmp(av[i],"--log"))lgn=av[++i];else if(!strcmp(av[i],"--wav"))wavf=fopen(av[++i],"wb");}
  lg=fopen(lgn?lgn:headless?"log-test.txt":"log.txt","w");FILE*f=fopen(path,"rb");if(!f){MessageBoxA(0,"The game file could not be opened.","gba-native",0);return 1;}rom=calloc(1,0x2000010);romsz=fread(rom,1,0x2000000,f);fclose(f);
  if(crc(rom,romsz,0)!=ROMCRC){if(headless)printf("wrong rom\n");return 12;}
  {const char*b=path;for(const char*c=path;*c;c++)if(*c=='\\'||*c=='/')b=c+1;snprintf(gname,sizeof gname,"%s",b);char*e=strrchr(gname,'.');if(e)*e=0;}seen=calloc(romsz/8+1,1);rc=calloc((0x48000>>1)+1,sizeof*rc);savedetect();svname=sv;
  memset(sram,0xff,sizeof sram);if((f=fopen(sv,"rb"))){fread(sram,1,svsz,f);fclose(f);}
  PC=0x08000000;R[13]=0x03007f00;bank[1][0]=0x03007fa0;bank[2][0]=0x03007fe0;mode=0x1f;Ibit=0;IO16(0)=0x80;IO16(0x88)=0x200;IO16(0x20)=IO16(0x26)=IO16(0x30)=IO16(0x36)=0x100;IO16(0x134)=0x8000;IO16(0x130)=0x3ff;
- if(headless){CreateDirectoryA(od,0);LARGE_INTEGER a,b,q;QueryPerformanceCounter(&a);for(int i=0;i<nf;i++){u16 v=0;for(const char*p=scr;*p;){int fr0=strtol(p,(char**)&p,10),hold=6;u16 kk=0;if(*p==':')p++;while(*p&&*p!=','&&*p!=':'){switch(*p){case 'a':kk|=1;break;case 'b':kk|=2;break;case 's':kk|=4;break;case 'e':kk|=8;break;case 'r':kk|=16;break;case 'l':kk|=32;break;case 'u':kk|=64;break;case 'd':kk|=128;break;case 'R':kk|=256;break;case 'L':kk|=512;break;}p++;}if(*p==':')hold=strtol(p+1,(char**)&p,10);if(*p==',')p++;if(i>=fr0&&i<fr0+hold)v|=kk;}keys=~v&0x3ff;if(i==fightat)fight();doframe();if(hashes)hash0=crc((u8*)fb,sizeof fb,hash0);if(i==dumpat)dump();if(god&&i>fightat+60)godmode();
+ snprintf(trrom,sizeof trrom,"%s",path);if(scouting)return scout(scoutmap);
+ if(headless){CreateDirectoryA(od,0);LARGE_INTEGER a,b,q;QueryPerformanceCounter(&a);for(int i=0;i<nf;i++){u16 v=0;for(const char*p=scr;*p;){int fr0=strtol(p,(char**)&p,10),hold=6;u16 kk=0;if(*p==':')p++;while(*p&&*p!=','&&*p!=':'){switch(*p){case 'a':kk|=1;break;case 'b':kk|=2;break;case 's':kk|=4;break;case 'e':kk|=8;break;case 'r':kk|=16;break;case 'l':kk|=32;break;case 'u':kk|=64;break;case 'd':kk|=128;break;case 'R':kk|=256;break;case 'L':kk|=512;break;}p++;}if(*p==':')hold=strtol(p+1,(char**)&p,10);if(*p==',')p++;if(i>=fr0&&i<fr0+hold)v|=kk;}keys=~v&0x3ff;if(i==fightat)fight();doframe();pngsrc=fb;if(live){ui_lang=1;share();pngsrc=tr_pic(fb,dataf,gname);Sleep(14);}if(hashes)hash0=crc((u8*)fb,sizeof fb,hash0);if(i==dumpat)dump();if(god&&i>fightat+60)godmode();
    for(const char*p=sh;*p;){int s=strtol(p,(char**)&p,10);if(*p==',')p++;if(s==i){char n[300];sprintf(n,"%s/%05d.png",od,i);png(n);if(allf)for(int k=1;k<3;k++){LARGE_INTEGER p0,p1;QueryPerformanceCounter(&p0);smooth(fb,k);QueryPerformanceCounter(&p1);QueryPerformanceFrequency(&q);fms+=(p1.QuadPart-p0.QuadPart)*1000.0/q.QuadPart;fnc++;sprintf(n,"%s/%05d_%d.bmp",od,i,k);bmp4(n);}}}}
   QueryPerformanceCounter(&b);QueryPerformanceFrequency(&q);int nlrn0=nlrn;finish();if(hashes)printf("hash %08x\n",hash0);if(fnc)printf("filter %.2f ms\n",fms/fnc);printf("frames %d pc %08x mode %d dispcnt %04x rms %.1f fps %.0f late %d fallback %.3f%% learned %d save %d\n",frame,PC,rd8(0x02006cb8),IO16(0),sumsq/(totsamp?totsamp:1),nf*(double)q.QuadPart/(b.QuadPart-a.QuadPart),lagf,slow*100.0/(nf*280896.0),nlrn0,stype);return 0;}
  SetProcessDPIAware();timeBeginPeriod(1);mkwindow(wp,gname,full);SetForegroundWindow(wnd);
  WAVEFORMATEX wf={WAVE_FORMAT_PCM,2,32768,131072,4,16,0};if(waveOutOpen(&wo,WAVE_MAPPER,&wf,0,0,0))wo=0;
  LARGE_INTEGER q,t0,t;QueryPerformanceFrequency(&q);QueryPerformanceCounter(&t0);double next=t0.QuadPart,per=q.QuadPart/59.7275;
- while(!quit){pump();input();if(quit)break;int ff=GetForegroundWindow()==wnd&&(GetAsyncKeyState(VK_TAB)&0x8000);HWAVEOUT kw=wo;if(ff)wo=0;for(int i=0;i<(ff?4:1);i++)doframe();wo=kw;present(fb);if(sram_dirty&&!--sram_dirty)savesram(sv);
+ while(!quit){pump();input();if(quit)break;int ff=GetForegroundWindow()==wnd&&(GetAsyncKeyState(VK_TAB)&0x8000);HWAVEOUT kw=wo;if(ff)wo=0;for(int i=0;i<(ff?4:1);i++)doframe();wo=kw;share();present(tr_pic(fb,dataf,gname));if(sram_dirty&&!--sram_dirty)savesram(sv);
   next+=per;QueryPerformanceCounter(&t);if(t.QuadPart>next+per*6)next=t.QuadPart;while(t.QuadPart<next){double ms=(next-t.QuadPart)*1000/q.QuadPart;Sleep(ms>2?(DWORD)(ms-1):0);QueryPerformanceCounter(&t);}}
  finish();settings_save();if(wo)waveOutReset(wo);return quit==2?(isfull()?11:10):0;}

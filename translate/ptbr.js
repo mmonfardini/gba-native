@@ -1,0 +1,14 @@
+// The model mixes in Portuguese from Portugal. These rules move the common cases to Brazilian Portuguese.
+const B='(?<![\\p{L}])',Z='(?![\\p{L}])',R=[];
+const w=(a,b)=>R.push([new RegExp(B+a+Z,'giu'),b]);
+// "estava a ter" -> "estava tendo"
+R.push([new RegExp(B+'(estou|estás|está|estamos|estão|estava|estavas|estávamos|estavam|estar|estive|esteve|continua|continuo|continuam|ando|anda|andam)( também| ainda| já| só| agora| sempre| aqui)? a ([\\p{L}]{1,})(ar|er|ir)'+Z,'giu'),(m,v,mid,s,e)=>v+(mid||'')+' '+s+{ar:'ando',er:'endo',ir:'indo'}[e.toLowerCase()]]);
+R.push([new RegExp(B+'(estou|está|estamos|estão|estava|estavam) a pôr'+Z,'giu'),'$1 pondo']);
+// "Acabaste" -> "Você acabou"
+const keep=/^(contraste|desgaste|haste|baste|afaste|arraste|gaste|paste|traste|engaste)$/i;
+R.push([new RegExp(B+'(não )?([\\p{L}]{2,})aste'+Z,'giu'),(m,n,s)=>keep.test(s+'aste')?m:'você '+(n||'').toLowerCase()+s.toLowerCase()+'ou']);
+for(const [a,b] of [['fizeste','você fez'],['foste','você foi'],['tiveste','você teve'],['disseste','você disse'],['vieste','você veio'],['estiveste','você esteve'],['viste','você viu'],['perdeste','você perdeu'],['conseguiste','você conseguiu'],['recebeste','você recebeu'],['ouviste','você ouviu'],
+ ['tu és','você é'],['és','você é'],['tu','você'],['estás','está'],['tens','tem'],['podes','pode'],['queres','quer'],['sabes','sabe'],['vais','vai'],['deves','deve'],['fazes','faz'],['vês','vê'],['gostas','gosta'],['precisas','precisa'],['achas','acha'],['pensas','pensa'],['sejas','seja'],['tenhas','tenha'],['faças','faça'],['vás','vá'],['fiques','fique'],['queiras','queira'],['possas','possa'],['perderes','perder'],['quiseres','quiser'],['puderes','puder'],['fores','for'],['tiveres','tiver'],
+ ['contigo','com você'],['para ti','para você'],['teu','seu'],['tua','sua'],['teus','seus'],['tuas','suas'],['connosco','conosco'],['diga-me','me diga'],['diz-me','me diga'],['dá-me','me dê'],['deixa-me','me deixe'],['deixe-me','me deixe'],
+ ['ecrã','tela'],['telemóvel','celular'],['ficheiro','arquivo'],['ficheiros','arquivos'],['utilizador','usuário'],['utilizadores','usuários'],['equipa','equipe'],['autocarro','ônibus'],['comboio','trem'],['pequeno-almoço','café da manhã'],['casa de banho','banheiro'],['frigorífico','geladeira'],['rapariga','garota'],['miúdo','garoto'],['miúda','garota'],['facto','fato'],['contacto','contato'],['bebé','bebê'],['planear','planejar'],['registo','registro'],['partilhar','compartilhar'],['descarregar','baixar'],['fixe','legal'],['está bem\\?','tá bom?'],['olá, ali','olá'],['correio eletrónico','e-mail'],['eletrónico','eletrônico'],['electrónico','eletrônico']])w(a,b);
+module.exports=t=>{for(const [r,b] of R)t=t.replace(r,(...a)=>{const m=a[0];let o=typeof b==='function'?b(...a):b.replace('$1',a[1]);return m[0]!==m[0].toLowerCase()?o[0].toUpperCase()+o.slice(1):o});return t.replace(/(?<![\p{L}])(você) \1(?![\p{L}])/giu,'$1')};

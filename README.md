@@ -6,6 +6,8 @@ Turns Game Boy Advance games into Windows programs. Pick a `.gba` file, and it f
 
 ![Mega Man Battle Network and Pokémon FireRed running in GBA Native](docs/games.gif)
 
+[![BETA: your games, now in Brazilian Portuguese!](docs/beta.png)](#game-text-in-portuguese-beta)
+
 **No games are included.** Use ROMs dumped from your own cartridges.
 
 ## How to use
@@ -23,6 +25,22 @@ You need 64-bit Windows 10 or 11 and about 500 MB of free space. There is nothin
 The first start of each game took 25 to 50 seconds on the test PC. After that it opens right away. Saves go to the `saves` folder.
 
 Windows may warn about an unknown publisher, because the app is not signed. Only continue if you downloaded it from this page. You can also build it yourself, as shown below.
+
+### Game text in Portuguese (beta)
+
+GBA Native can translate the text of games from English to Brazilian Portuguese while you play. It runs on your PC, with no internet, account or cost.
+
+1. Open **Options** and set **Game text** to **Português**. It is off by default.
+2. Start a game. The first start takes longer, because the app also learns that game's letters.
+
+A hidden copy of the game plays a little ahead, so the translation is usually ready before the text appears. It uses about 400 MB of extra memory.
+
+This is a beta. It was tested only in the first minutes of the two games listed under [Status](#status):
+
+- Menus and name entry stay in English on purpose.
+- Some lines still show in English, mostly very short ones.
+- It is a machine translation, so expect some awkward or wrong sentences.
+- Brazilian Portuguese is the only language for now.
 
 ### Controls
 
@@ -57,6 +75,7 @@ You can change all of these in **Options > Controls**.
 | `runtime.c`, `cpu.h` | Video, sound, memory, timers, saves and BIOS functions |
 | `interp.h` | Fallback for code the translator missed |
 | `ui.h` | Console look, menus, controllers and smoothing |
+| `translate.h`, `translate/` | Game text translation (beta) |
 | `build.js` | Runs the translator and the compiler |
 | `release.js` | Packs the ready-to-run zip |
 
@@ -87,7 +106,9 @@ node build.js
 
 This creates `gba-native.exe`.
 
-To pack the ready-to-run zip, run `node release.js`. It ends up in `release`.
+For the game text translation, also run `node translate/get.js`. It downloads the translation engine and model, about 41 MB.
+
+To pack the ready-to-run zip, run `node translate/get.js` once, then `node release.js`. It ends up in `release`.
 
 ## Status
 
@@ -120,10 +141,12 @@ Never attach ROMs, saves or anything from `cache` to an issue.
 
 - [Silenthal/bn1](https://github.com/Silenthal/bn1), a disassembly that helped us understand the first game. None of its code is included.
 - Hyllian's xBR, the idea behind the smoothing filter. This is a separate implementation.
+- [Bergamot Translator](https://github.com/browsermt/bergamot-translator) and the English-Portuguese model from [Mozilla](https://github.com/mozilla/translations), used for the game text translation.
+- [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave, the English word list.
 - Made with Claude Code.
 
 ## License
 
-The code is under the [MIT license](LICENSE). It does not cover any game.
+The code is under the [MIT license](LICENSE). It does not cover any game. The word list `translate/words.txt` is under CC BY-SA 4.0, and the translation engine and model are under MPL 2.0. See [translate/CREDITS.txt](translate/CREDITS.txt).
 
 This is an unofficial fan project, not affiliated with or endorsed by Nintendo, Capcom or any game publisher. Do not share ROMs or the contents of `games`, `cache` or `saves`: they contain games or code derived from them.

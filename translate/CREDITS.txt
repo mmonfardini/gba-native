@@ -1,0 +1,13 @@
+Game text translation uses:
+
+Bergamot translator 0.4.9, MPL 2.0
+https://github.com/browsermt/bergamot-translator
+
+English-Portuguese model by Mozilla (Firefox Translations), MPL 2.0
+https://github.com/mozilla/translations
+
+words.txt: English word list from FrequencyWords by Hermit Dave, CC BY-SA 4.0
+https://github.com/hermitdave/FrequencyWords
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The engine, the model and the word list are unchanged.

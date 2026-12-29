@@ -18,3 +18,7 @@
 !/app.ico
 !/app.manifest
 !/games.txt
+!/translate.h
+!/translate/
+/translate/model/
+/translate/engine/

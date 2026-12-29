@@ -8,7 +8,7 @@
 #include <string.h>
 #include <math.h>
 static HWND wnd;static int quit;
-static int filt=2,ui_color=0,ui_frame=1,ui_sound=1,winr[4];static char gamedir[1024]="games";
+static int filt=2,ui_color=0,ui_frame=1,ui_sound=1,ui_lang=0,winr[4];static char gamedir[1024]="games";
 static const char*FN[3]={"Original","Light","Full"};
 #define NCOL 8
 static const struct{const char*n;u32 c;}SHELL[NCOL]={{"Indigo",0x5a50a6},{"Arctic",0xdfe2ea},{"Glacier",0x6fa9cf},{"Fuchsia",0xc03678},{"Orange",0xee8420},{"Black",0x2c2d35},{"Platinum",0xa9adb9},{"Forest",0x2f8a5b}};
@@ -19,11 +19,11 @@ enum{P_A,P_B,P_X,P_Y,P_L1,P_R1,P_L2,P_R2,P_BACK,P_START,P_L3,P_R3,P_UP,P_DOWN,P_
 static const int PD[10]={P_A,P_B,P_BACK,P_START,P_RIGHT,P_LEFT,P_UP,P_DOWN,P_R1,P_L1};
 static int kb[10],pb[10];
 static void controls_default(void){memcpy(kb,KD,sizeof kb);memcpy(pb,PD,sizeof pb);}
-static void settings_load(void){controls_default();FILE*f=fopen("settings.cfg","r");if(!f)return;char l[1200];while(fgets(l,sizeof l,f)){l[strcspn(l,"\r\n")]=0;int i,a,b,c,d;if(sscanf(l,"smoothing=%d",&a)==1&&a>=0&&a<3)filt=a;else if(sscanf(l,"color=%d",&a)==1&&a>=0&&a<NCOL)ui_color=a;else if(sscanf(l,"frame=%d",&a)==1)ui_frame=!!a;else if(sscanf(l,"sound=%d",&a)==1)ui_sound=!!a;else if(sscanf(l,"window=%d,%d,%d,%d",&a,&b,&c,&d)==4&&c>200&&d>150){winr[0]=a;winr[1]=b;winr[2]=c;winr[3]=d;}
+static void settings_load(void){controls_default();FILE*f=fopen("settings.cfg","r");if(!f)return;char l[1200];while(fgets(l,sizeof l,f)){l[strcspn(l,"\r\n")]=0;int i,a,b,c,d;if(sscanf(l,"smoothing=%d",&a)==1&&a>=0&&a<3)filt=a;else if(sscanf(l,"color=%d",&a)==1&&a>=0&&a<NCOL)ui_color=a;else if(sscanf(l,"frame=%d",&a)==1)ui_frame=!!a;else if(sscanf(l,"sound=%d",&a)==1)ui_sound=!!a;else if(sscanf(l,"language=%d",&a)==1)ui_lang=a==1;else if(sscanf(l,"window=%d,%d,%d,%d",&a,&b,&c,&d)==4&&c>200&&d>150){winr[0]=a;winr[1]=b;winr[2]=c;winr[3]=d;}
  else if(!strncmp(l,"games=",6)&&l[6])snprintf(gamedir,sizeof gamedir,"%s",l+6);else if(sscanf(l,"button%d=%d,%d",&i,&a,&b)==3&&i>=0&&i<10&&a>=0&&a<256&&b>=0&&b<64){kb[i]=a;pb[i]=b;}}fclose(f);}
 static int isfull(void){return wnd&&!(GetWindowLong(wnd,GWL_STYLE)&WS_OVERLAPPEDWINDOW);}
 static void settings_save(void){if(wnd&&!isfull()&&!IsIconic(wnd)&&!IsZoomed(wnd)){RECT r;GetWindowRect(wnd,&r);winr[0]=r.left;winr[1]=r.top;winr[2]=r.right-r.left;winr[3]=r.bottom-r.top;}
- FILE*f=fopen("settings.cfg","w");if(!f)return;fprintf(f,"smoothing=%d\ncolor=%d\nframe=%d\nsound=%d\nwindow=%d,%d,%d,%d\ngames=%s\n",filt,ui_color,ui_frame,ui_sound,winr[0],winr[1],winr[2],winr[3],gamedir);for(int i=0;i<10;i++)fprintf(f,"button%d=%d,%d\n",i,kb[i],pb[i]);fclose(f);}
+ FILE*f=fopen("settings.cfg","w");if(!f)return;fprintf(f,"smoothing=%d\ncolor=%d\nframe=%d\nsound=%d\nlanguage=%d\nwindow=%d,%d,%d,%d\ngames=%s\n",filt,ui_color,ui_frame,ui_sound,ui_lang,winr[0],winr[1],winr[2],winr[3],gamedir);for(int i=0;i<10;i++)fprintf(f,"button%d=%d,%d\n",i,kb[i],pb[i]);fclose(f);}
 /* ---- controllers: Xbox pads through XInput; DualShock 4, DualSense and others through the Windows joystick API ---- */
 enum{PAD_NONE,PAD_XBOX,PAD_SONY,PAD_OTHER};static int padkind;
 typedef unsigned long long PADS;
@@ -155,12 +155,13 @@ static void controls_screen(void){int s=0,col=padkind!=PAD_NONE,wait=0;navold=~0
   px_foot(wait?"Esc cancels":"A: change   B: back   Taken keys swap");ui_show();}
  settings_save();kqr=kqw;navold=~0ull;}
 /* the options list; in a game it doubles as the pause menu */
-enum{O_RESUME,O_CONTROLS,O_SMOOTH,O_COLOR,O_FRAME,O_SOUND,O_FULL,O_FOLDER,O_LIST,O_QUIT};
-static int options(int ingame,int haslist,const u32*behind){static const int L1[]={O_CONTROLS,O_SMOOTH,O_COLOR,O_FRAME,O_SOUND,O_FOLDER,O_FULL,O_QUIT},G1[]={O_RESUME,O_CONTROLS,O_SMOOTH,O_COLOR,O_FRAME,O_FULL,O_LIST,O_QUIT},G2[]={O_RESUME,O_CONTROLS,O_SMOOTH,O_COLOR,O_FRAME,O_SOUND,O_FULL,O_QUIT};const int*it=!ingame?L1:haslist?G1:G2;int s=0;navold=~0ull;kqr=kqw;sled=ingame;sdirty=1;int ret=O_RESUME;
- while(!quit){pump();int n=nav(),d=n==N_LEFT?-1:n==N_RIGHT||n==N_OK?1:0;if(n==N_UP)s=(s+7)%8;else if(n==N_DOWN)s=(s+1)%8;else if(n==N_BACK||n==N_ALT)break;
-  if(d){int o=it[s],k=n==N_OK;if(o==O_SMOOTH)filt=(filt+3+d)%3;else if(o==O_COLOR){ui_color=(ui_color+NCOL+d)%NCOL;sdirty=2;}else if(o==O_FRAME){ui_frame^=1;sdirty=2;}else if(o==O_SOUND){ui_sound^=1;blip(1);}else if(k&&o==O_CONTROLS)controls_screen();else if(k&&o==O_FULL)fullscreen();else if(k){ret=o;break;}settings_save();}
+enum{O_RESUME,O_CONTROLS,O_SMOOTH,O_COLOR,O_FRAME,O_SOUND,O_FULL,O_FOLDER,O_LIST,O_QUIT,O_LANG};
+#include "translate.h"
+static int options(int ingame,int haslist,const u32*behind){static const int L1[]={O_CONTROLS,O_LANG,O_SMOOTH,O_COLOR,O_FRAME,O_SOUND,O_FOLDER,O_FULL,O_QUIT},G1[]={O_RESUME,O_CONTROLS,O_LANG,O_SMOOTH,O_COLOR,O_FRAME,O_FULL,O_LIST,O_QUIT},G2[]={O_RESUME,O_CONTROLS,O_LANG,O_SMOOTH,O_COLOR,O_FRAME,O_SOUND,O_FULL,O_QUIT};const int*it=!ingame?L1:haslist?G1:G2;int s=0;navold=~0ull;kqr=kqw;sled=ingame;sdirty=1;int ret=O_RESUME;
+ while(!quit){pump();int n=nav(),d=n==N_LEFT?-1:n==N_RIGHT||n==N_OK?1:0;if(n==N_UP)s=(s+8)%9;else if(n==N_DOWN)s=(s+1)%9;else if(n==N_BACK||n==N_ALT)break;
+  if(d){int o=it[s],k=n==N_OK;if(o==O_LANG){if(tr_installed())ui_lang^=1;}else if(o==O_SMOOTH)filt=(filt+3+d)%3;else if(o==O_COLOR){ui_color=(ui_color+NCOL+d)%NCOL;sdirty=2;}else if(o==O_FRAME){ui_frame^=1;sdirty=2;}else if(o==O_SOUND){ui_sound^=1;blip(1);}else if(k&&o==O_CONTROLS)controls_screen();else if(k&&o==O_FULL)fullscreen();else if(k){ret=o;break;}settings_save();}
   px_back();if(behind)for(int i=0;i<240*160;i++)cv[i]=mixc(behind[i],0x070914,.72);px_title(ingame?"Paused":"Options",0);u32 hi=mixc(accent(),0xffffff,.10);
-  for(int i=0;i<8;i++){static const char*NM[]={"Resume","Controls","Smoothing","Console color","Console frame","Menu sounds","Full screen","Games folder","Back to games","Quit"};int o=it[i],y=20+i*15;const char*v=o==O_SMOOTH?FN[filt]:o==O_COLOR?SHELL[ui_color].n:o==O_FRAME?(ui_frame?"On":"Off"):o==O_SOUND?(ui_sound?"On":"Off"):0;if(i==s)px_panel(24,y,192,15,hi);px_text(34,y,120,11,i==s,0xffffff,0,NM[o]);if(v){char b[40];sprintf(b,i==s?"< %s >":"%s",v);px_text(120,y,88,11,0,i==s?0xffffff:0xb9c0da,2,b);}}
+  for(int i=0;i<9;i++){static const char*NM[]={"Resume","Controls","Smoothing","Console color","Console frame","Menu sounds","Full screen","Games folder","Back to games","Quit","Game text"};int o=it[i],y=18+i*14;const char*v=o==O_SMOOTH?FN[filt]:o==O_COLOR?SHELL[ui_color].n:o==O_FRAME?(ui_frame?"On":"Off"):o==O_SOUND?(ui_sound?"On":"Off"):o==O_LANG?(!tr_installed()?"Not installed":ui_lang?"Portugu\xc3\xaas":"Original"):0;if(i==s)px_panel(24,y,192,14,hi);px_text(34,y,120,11,i==s,0xffffff,0,NM[o]);if(v){char b[40];sprintf(b,i==s?"< %s >":"%s",v);px_text(120,y,88,11,0,i==s?0xffffff:0xb9c0da,2,b);}}
   px_foot(ingame?"F2 filter  F3 frame  F11 full  Tab fast":"A: choose   B: back");ui_show();}
  settings_save();kqr=kqw;navold=~0ull;sled=0;sdirty=1;return ret;}
 /* messages both windows handle the same way; returns 1 when done */
