@@ -4,6 +4,8 @@
 
 Transforma jogos de Game Boy Advance em programas de Windows. Você escolhe um arquivo `.gba`, e ele acha o código do jogo, traduz pra C, compila e roda.
 
+![Mega Man Battle Network e Pokémon FireRed rodando no GBA Native](docs/games.gif)
+
 ![Lista de jogos](docs/screenshot-games.png)
 
 **Nenhum jogo vem junto.** Use ROMs extraídas dos seus próprios cartuchos.
@@ -15,6 +17,10 @@ Você precisa do Windows 10 ou 11 de 64 bits e de uns 500 MB livres. Não precis
 1. [Baixe o zip](https://github.com/mmonfardini/gba-native/releases/latest/download/gba-native-windows-x64.zip) e extraia tudo pra uma pasta normal.
 2. Coloque seus arquivos `.gba` na pasta `games`. Se a ROM estiver zipada, extraia antes.
 3. Abra o `gba-native.exe`, escolha o jogo com as setas e aperte Enter.
+
+![Abrindo um jogo pela primeira vez: lista de jogos, preparação e o jogo rodando](docs/boot.gif)
+
+*A parte da preparação está acelerada aqui.*
 
 A primeira vez de cada jogo levou de 25 a 50 segundos no PC de teste. Depois disso ele abre na hora. Os saves ficam na pasta `saves`.
 
